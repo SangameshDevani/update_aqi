@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AQI Detection System - ML-Powered Air Quality Analysis</title>
+    <meta name="description" content="ML-powered air quality index detection using image analysis. Upload an image to get AQI category, health insights, and trends.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji'],
+              display: ['Sora', 'Inter', 'ui-sans-serif', 'system-ui']
+            }
+          }
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel = "stylesheet" href="style.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  
+</head>
+<body class="app-shell bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 antialiased">
+    <!-- Navigation -->
+    <nav class="fixed w-full top-0 z-50 glassmorphism border-b border-slate-200/70 dark:border-slate-700/30 bg-white/70 dark:bg-slate-950/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-2">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-600 via-pink-600 to-red-600 rounded-xl flex items-center justify-center text-white font-extrabold text-lg shadow-lg shadow-pink-500/40">
+                        AQ
+                    </div>
+                    <span class="h-display font-extrabold text-xl bg-gradient-to-r from-pink-600 to-pink-500 bg-clip-text text-transparent">AQI Detection</span>
+                </div>
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="#hero" class="text-gray-700 dark:text-pink-300 hover:text-pink-600 dark:hover:text-pink-400 transition font-medium">Home</a>
+                    <a href="#features" class="text-gray-700 dark:text-pink-300 hover:text-pink-600 dark:hover:text-pink-400 transition font-medium">Features</a>
+                    <a href="#upload" class="text-gray-700 dark:text-pink-300 hover:text-pink-600 dark:hover:text-pink-400 transition font-medium">Demo</a>
+                    <a href="#about" class="text-gray-700 dark:text-pink-300 hover:text-pink-600 dark:hover:text-pink-400 transition font-medium">About</a>
+                    <a href="#contact" class="text-gray-700 dark:text-pink-300 hover:text-pink-600 dark:hover:text-pink-400 transition font-medium">Contact</a>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="theme-toggle" aria-label="Toggle theme" class="p-2 rounded-xl bg-white/70 dark:bg-slate-900/60 hover:bg-white/90 dark:hover:bg-slate-900/80 transition border border-slate-200/70 dark:border-slate-700/30 shadow-lg shadow-slate-900/5 dark:shadow-black/30">
+                        <i class="fas fa-sun text-yellow-600 text-lg dark:hidden"></i>
+                        <i class="fas fa-moon text-yellow-300 hidden text-lg dark:block"></i>
+                    </button>
+                    <button id="logoutBtn" class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-900/60 hover:bg-white/90 dark:hover:bg-slate-900/80 transition border border-slate-200/70 dark:border-slate-700/30 shadow-lg shadow-slate-900/5 dark:shadow-black/30 font-extrabold text-sm text-slate-700 dark:text-slate-200" aria-label="Logout">
+                        <i class="fas fa-right-from-bracket text-pink-600 dark:text-pink-300"></i>
+                        Logout
+                    </button>
+                    <button id="mobile-menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu" class="md:hidden p-2 rounded-xl bg-white/70 dark:bg-slate-900/60 hover:bg-white/90 dark:hover:bg-slate-900/80 transition border border-slate-200/70 dark:border-slate-700/30 shadow-lg shadow-slate-900/5 dark:shadow-black/30">
+                        <i class="fas fa-bars text-pink-600 dark:text-pink-300 text-lg"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Mobile menu -->
+            <div id="mobileMenu" class="mobile-menu md:hidden pb-4">
+                <div class="mt-3 rounded-xl border border-pink-200/60 dark:border-pink-800/40 bg-white/90 dark:bg-slate-950/90 backdrop-blur-xl shadow-xl shadow-pink-500/10 overflow-hidden">
+                    <a href="#hero" class="block px-4 py-3 text-gray-800 dark:text-pink-200 hover:bg-pink-50/80 dark:hover:bg-pink-950/40 font-semibold">Home</a>
+                    <a href="#features" class="block px-4 py-3 text-gray-800 dark:text-pink-200 hover:bg-pink-50/80 dark:hover:bg-pink-950/40 font-semibold">Features</a>
+                    <a href="#upload" class="block px-4 py-3 text-gray-800 dark:text-pink-200 hover:bg-pink-50/80 dark:hover:bg-pink-950/40 font-semibold">Demo</a>
+                    <a href="#about" class="block px-4 py-3 text-gray-800 dark:text-pink-200 hover:bg-pink-50/80 dark:hover:bg-pink-950/40 font-semibold">About</a>
+                    <a href="#contact" class="block px-4 py-3 text-gray-800 dark:text-pink-200 hover:bg-pink-50/80 dark:hover:bg-pink-950/40 font-semibold">Contact</a>
+                    <button id="logoutBtnMobile" class="w-full text-left px-4 py-3 text-gray-800 dark:text-pink-200 hover:bg-pink-50/80 dark:hover:bg-pink-950/40 font-semibold">
+                        <i class="fas fa-right-from-bracket mr-2 text-pink-600 dark:text-pink-300"></i>
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="hero" class="relative overflow-hidden pt-24 sm:pt-28">
+        <div class="gradient-bg absolute inset-0 opacity-20 dark:opacity-10"></div>
+        <div class="absolute -top-24 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-gradient-to-r from-blue-500/25 via-pink-500/25 to-purple-500/25 blur-3xl"></div>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+                <div class="slide-left">
+                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200/70 dark:border-slate-700/30 bg-white/70 dark:bg-slate-950/50 backdrop-blur-xl shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_0_6px_rgba(52,211,153,0.18)]"></span>
+                        <span class="text-sm font-semibold text-slate-700 dark:text-slate-200">ML-powered • Real-time insights</span>
+                    </div>
+                    <h1 class="h-display text-5xl sm:text-6xl lg:text-6xl font-extrabold text-slate-900 dark:text-white mt-6 leading-[1.05]">
+                        Air Quality Intelligence, from an image.
+                    </h1>
+                    <p class="text-lg sm:text-xl text-slate-600 dark:text-slate-300 mt-5 max-w-xl">
+                        Upload a sky image and get an estimated AQI category, health guidance, and a simple trend visualization.
+                    </p>
+
+                    <div class="mt-8 flex flex-col sm:flex-row gap-3">
+                        <button onclick="document.getElementById('upload').scrollIntoView({ behavior: 'smooth' })" class="btn btn-primary px-7 py-4">
+                            <i class="fas fa-magic"></i>
+                            Try the demo
+                        </button>
+                        <button onclick="document.getElementById('features').scrollIntoView({ behavior: 'smooth' })" class="btn btn-ghost px-7 py-4">
+                            <i class="fas fa-circle-play text-pink-600 dark:text-pink-300"></i>
+                            Explore features
+                        </button>
+                    </div>
+
+                    <div class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                        <div class="surface rounded-2xl px-4 py-4">
+                            <p class="font-extrabold text-slate-900 dark:text-white">Fast</p>
+                            <p class="text-slate-600 dark:text-slate-300 mt-1">Results in seconds</p>
+                        </div>
+                        <div class="surface rounded-2xl px-4 py-4">
+                            <p class="font-extrabold text-slate-900 dark:text-white">Private</p>
+                            <p class="text-slate-600 dark:text-slate-300 mt-1">No storage by default</p>
+                        </div>
+                        <div class="surface rounded-2xl px-4 py-4">
+                            <p class="font-extrabold text-slate-900 dark:text-white">Actionable</p>
+                            <p class="text-slate-600 dark:text-slate-300 mt-1">Health guidance</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative slide-right">
+                    <div class="absolute inset-0 bg-gradient-to-br from-cyan-400/30 to-purple-600/30 rounded-3xl blur-2xl"></div>
+                    <div class="relative surface rounded-3xl p-6 sm:p-8">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 via-pink-600 to-red-600 shadow-lg shadow-pink-500/20"></div>
+                                <div>
+                                    <p class="font-extrabold text-slate-900 dark:text-white">AQI Snapshot</p>
+                                    <p class="text-sm text-slate-600 dark:text-slate-300">Example visualization</p>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">LIVE</span>
+                        </div>
+
+                        <div class="mt-7 grid grid-cols-2 gap-4">
+                            <div class="rounded-2xl p-5 bg-gradient-to-br from-white to-slate-50 dark:from-slate-900/40 dark:to-slate-900/10 border border-slate-200/70 dark:border-slate-700/30">
+                                <p class="text-xs font-bold text-slate-500 dark:text-slate-300">AQI</p>
+                                <p class="h-display text-4xl font-extrabold text-slate-900 dark:text-white mt-2">142</p>
+                                <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">Unhealthy (sample)</p>
+                            </div>
+                            <div class="rounded-2xl p-5 bg-gradient-to-br from-white to-slate-50 dark:from-slate-900/40 dark:to-slate-900/10 border border-slate-200/70 dark:border-slate-700/30">
+                                <p class="text-xs font-bold text-slate-500 dark:text-slate-300">Confidence</p>
+                                <p class="h-display text-4xl font-extrabold text-slate-900 dark:text-white mt-2">94%</p>
+                                <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">Model estimate</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/30">
+                            <div class="h-3 bg-slate-200/70 dark:bg-slate-800"></div>
+                            <div class="h-24 bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500"></div>
+                        </div>
+
+                        <div class="mt-5 flex items-center justify-between text-sm text-slate-600 dark:text-slate-300">
+                            <span><i class="fas fa-location-dot mr-2 text-pink-600 dark:text-pink-300"></i>Geo-aware map</span>
+                            <span><i class="fas fa-chart-line mr-2 text-blue-600 dark:text-blue-300"></i>Trend chart</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-10 flex justify-center">
+                <div class="h-10 w-10 rounded-full border border-slate-200/70 dark:border-slate-700/30 bg-white/60 dark:bg-slate-950/40 backdrop-blur-xl flex items-center justify-center animate-bounce">
+                    <i class="fas fa-chevron-down text-slate-700 dark:text-slate-200"></i>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20 sm:py-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="h-display text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white mb-4">Powerful features</h2>
+                <p class="text-lg text-slate-600 dark:text-slate-300 font-medium max-w-2xl mx-auto">A clean workflow, clear results, and guidance you can act on.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="feature-card surface rounded-2xl p-8">
+                    <div class="w-14 h-14 bg-gradient-to-br from-blue-500/15 to-cyan-500/10 dark:from-blue-400/15 dark:to-cyan-400/10 rounded-2xl flex items-center justify-center mb-6 border border-slate-200/70 dark:border-slate-700/30">
+                        <i class="fas fa-brain text-2xl text-blue-600 dark:text-blue-300"></i>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-slate-900 dark:text-white mb-3">ML-powered</h3>
+                    <p class="text-slate-600 dark:text-slate-300">Model-driven detection from images, optimized for fast feedback.</p>
+                </div>
+
+                <!-- Feature 2 -->
+                <div class="feature-card surface rounded-2xl p-8">
+                    <div class="w-14 h-14 bg-gradient-to-br from-pink-500/15 to-rose-500/10 dark:from-pink-400/15 dark:to-rose-400/10 rounded-2xl flex items-center justify-center mb-6 border border-slate-200/70 dark:border-slate-700/30">
+                        <i class="fas fa-bolt text-2xl text-pink-600 dark:text-pink-400"></i>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-slate-900 dark:text-white mb-3">Fast results</h3>
+                    <p class="text-slate-600 dark:text-slate-300">Quick analysis with a smooth, responsive UI.</p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="feature-card surface rounded-2xl p-8">
+                    <div class="w-14 h-14 bg-gradient-to-br from-violet-500/15 to-fuchsia-500/10 dark:from-violet-400/15 dark:to-fuchsia-400/10 rounded-2xl flex items-center justify-center mb-6 border border-slate-200/70 dark:border-slate-700/30">
+                        <i class="fas fa-chart-line text-2xl text-pink-600 dark:text-pink-400"></i>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-slate-900 dark:text-white mb-3">Clear insights</h3>
+                    <p class="text-slate-600 dark:text-slate-300">AQI category, confidence, and suggested next steps.</p>
+                </div>
+
+                <!-- Feature 4 -->
+                <div class="feature-card surface rounded-2xl p-8">
+                    <div class="w-14 h-14 bg-gradient-to-br from-amber-500/15 to-orange-500/10 dark:from-amber-400/15 dark:to-orange-400/10 rounded-2xl flex items-center justify-center mb-6 border border-slate-200/70 dark:border-slate-700/30">
+                        <i class="fas fa-mobile-alt text-2xl text-amber-600 dark:text-amber-300"></i>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-slate-900 dark:text-white mb-3">Mobile-friendly</h3>
+                    <p class="text-slate-600 dark:text-slate-300">Designed to feel great on phones, tablets, and desktops.</p>
+                </div>
+
+                <!-- Feature 5 -->
+                <div class="feature-card surface rounded-2xl p-8">
+                    <div class="w-14 h-14 bg-gradient-to-br from-emerald-500/15 to-lime-500/10 dark:from-emerald-400/15 dark:to-lime-400/10 rounded-2xl flex items-center justify-center mb-6 border border-slate-200/70 dark:border-slate-700/30">
+                        <i class="fas fa-shield-alt text-2xl text-emerald-600 dark:text-emerald-300"></i>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-slate-900 dark:text-white mb-3">Privacy-first</h3>
+                    <p class="text-slate-600 dark:text-slate-300">Your upload stays in your session; no extra steps required.</p>
+                </div>
+
+                <!-- Feature 6 -->
+                <div class="feature-card surface rounded-2xl p-8">
+                    <div class="w-14 h-14 bg-gradient-to-br from-sky-500/15 to-indigo-500/10 dark:from-sky-400/15 dark:to-indigo-400/10 rounded-2xl flex items-center justify-center mb-6 border border-slate-200/70 dark:border-slate-700/30">
+                        <i class="fas fa-info-circle text-2xl text-sky-600 dark:text-sky-300"></i>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-slate-900 dark:text-white mb-3">Health guidance</h3>
+                    <p class="text-slate-600 dark:text-slate-300">Readable recommendations for daily decision-making.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- App-style Showcase (inspired by AQI app landing) -->
+    <section id="showcase" class="py-20 sm:py-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+                <div>
+                    <h2 class="h-display text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white">
+                        See air beyond numbers.
+                    </h2>
+                    <p class="text-lg text-slate-600 dark:text-slate-300 font-medium mt-4 max-w-xl">
+                        Visualize trends, understand health guidance, and explore location-aware insights with a clean, app-like experience.
+                    </p>
+
+                    <div class="mt-7 flex flex-col sm:flex-row gap-3">
+                        <a class="btn btn-primary px-7 py-4" href="#upload">
+                            <i class="fas fa-cloud-arrow-up"></i>
+                            Upload & analyze
+                        </a>
+                        <a class="btn btn-ghost px-7 py-4" href="#contact">
+                            <i class="fas fa-message text-pink-600 dark:text-pink-300"></i>
+                            Talk to us
+                        </a>
+                    </div>
+
+                    <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="surface rounded-2xl p-6">
+                            <p class="text-xs font-extrabold text-slate-500 dark:text-slate-300">DATA MONITORING</p>
+                            <p class="mt-2 font-extrabold text-slate-900 dark:text-white text-lg">Trends & variations</p>
+                            <ul class="mt-3 text-sm text-slate-600 dark:text-slate-300 font-semibold space-y-2">
+                                <li><i class="fas fa-check mr-2 text-emerald-500"></i>History data</li>
+                                <li><i class="fas fa-check mr-2 text-emerald-500"></i>Compare readings</li>
+                                <li><i class="fas fa-check mr-2 text-emerald-500"></i>Weekly & monthly view</li>
+                            </ul>
+                        </div>
+                        <div class="surface rounded-2xl p-6">
+                            <p class="text-xs font-extrabold text-slate-500 dark:text-slate-300">HEALTH ADVICE</p>
+                            <p class="mt-2 font-extrabold text-slate-900 dark:text-white text-lg">Guidance that’s clear</p>
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/10 text-rose-700 dark:text-rose-200 border border-rose-500/20">Asthma</span>
+                                <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/10 text-amber-700 dark:text-amber-200 border border-amber-500/20">Allergy</span>
+                                <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-500/10 text-indigo-700 dark:text-indigo-200 border border-indigo-500/20">Heart</span>
+                                <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/10 text-emerald-700 dark:text-emerald-200 border border-emerald-500/20">COPD</span>
+                            </div>
+                            <p class="mt-4 text-sm text-slate-600 dark:text-slate-300 font-semibold">
+                                Recommendations update based on your AQI category.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phone mockups (no images required) -->
+                <div class="relative">
+                    <div class="absolute inset-0 bg-gradient-to-br from-blue-500/20 via-pink-500/20 to-purple-500/20 blur-3xl rounded-full"></div>
+                    <div class="relative grid grid-cols-2 gap-4">
+                        <div class="surface rounded-3xl p-5 pt-6 overflow-hidden">
+                            <div class="flex items-center justify-between">
+                                <p class="text-sm font-extrabold">Ranking</p>
+                                <span class="text-xs font-extrabold px-2 py-1 rounded-full bg-slate-900/5 dark:bg-white/10">LIVE</span>
+                            </div>
+                            <div class="mt-5 space-y-3">
+                                <div class="flex items-center justify-between text-sm font-semibold">
+                                    <span class="text-slate-600 dark:text-slate-300">City A</span>
+                                    <span class="font-extrabold text-rose-600 dark:text-rose-300">312</span>
+                                </div>
+                                <div class="flex items-center justify-between text-sm font-semibold">
+                                    <span class="text-slate-600 dark:text-slate-300">City B</span>
+                                    <span class="font-extrabold text-amber-600 dark:text-amber-300">187</span>
+                                </div>
+                                <div class="flex items-center justify-between text-sm font-semibold">
+                                    <span class="text-slate-600 dark:text-slate-300">City C</span>
+                                    <span class="font-extrabold text-emerald-600 dark:text-emerald-300">74</span>
+                                </div>
+                            </div>
+                            <div class="mt-6 h-24 rounded-2xl bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500"></div>
+                        </div>
+                        <div class="surface rounded-3xl p-5 pt-6 overflow-hidden">
+                            <div class="flex items-center justify-between">
+                                <p class="text-sm font-extrabold">AQI Map</p>
+                                <span class="text-xs font-extrabold px-2 py-1 rounded-full bg-slate-900/5 dark:bg-white/10">GPS</span>
+                            </div>
+                            <div class="mt-5 rounded-2xl border border-slate-200/70 dark:border-slate-700/30 overflow-hidden">
+                                <div class="h-36 mock-gradient"></div>
+                            </div>
+                            <div class="mt-4 grid grid-cols-2 gap-3 text-xs font-extrabold">
+                                <div class="rounded-2xl px-3 py-3 bg-white/60 dark:bg-slate-950/30 border border-slate-200/70 dark:border-slate-700/30">
+                                    <p class="text-slate-500 dark:text-slate-300">PM2.5</p>
+                                    <p class="text-slate-900 dark:text-white mt-1 text-lg">48</p>
+                                </div>
+                                <div class="rounded-2xl px-3 py-3 bg-white/60 dark:bg-slate-950/30 border border-slate-200/70 dark:border-slate-700/30">
+                                    <p class="text-slate-500 dark:text-slate-300">PM10</p>
+                                    <p class="text-slate-900 dark:text-white mt-1 text-lg">92</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 surface rounded-3xl p-6">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                            <div>
+                                <p class="text-sm font-extrabold text-slate-900 dark:text-white">Download (mock)</p>
+                                <p class="text-sm text-slate-600 dark:text-slate-300 font-semibold mt-1">Add real store links later if you publish an app.</p>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                                <button class="btn btn-ghost px-5 py-3 justify-start sm:justify-center">
+                                    <i class="fab fa-apple text-slate-900 dark:text-white"></i>
+                                    App Store
+                                </button>
+                                <button class="btn btn-ghost px-5 py-3 justify-start sm:justify-center">
+                                    <i class="fab fa-google-play text-slate-900 dark:text-white"></i>
+                                    Google Play
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabbed: Ranking / Favourites / Map -->
+            <div class="mt-16 surface rounded-3xl p-6 sm:p-8">
+                <div class="flex flex-col lg:flex-row gap-6 lg:items-center lg:justify-between">
+                    <div>
+                        <p class="text-xs font-extrabold text-slate-500 dark:text-slate-300">SMART WAY TO TRACK</p>
+                        <h3 class="h-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">
+                            Ranking, favourites, and map — in one flow.
+                        </h3>
+                    </div>
+                    <div class="inline-flex rounded-2xl bg-slate-100/70 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-700/30 p-1">
+                        <button class="aqi-tab px-4 py-2 rounded-xl font-extrabold text-sm" data-tab="ranking">Ranking</button>
+                        <button class="aqi-tab px-4 py-2 rounded-xl font-extrabold text-sm" data-tab="favourites">Favourites</button>
+                        <button class="aqi-tab px-4 py-2 rounded-xl font-extrabold text-sm" data-tab="map">AQI Map</button>
+                    </div>
+                </div>
+
+                <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                    <div class="rounded-3xl overflow-hidden border border-slate-200/70 dark:border-slate-700/30 bg-white/60 dark:bg-slate-950/30">
+                        <div class="h-56 mock-gradient-hero"></div>
+                        <div class="p-6">
+                            <p id="tabTitle" class="font-extrabold text-slate-900 dark:text-white text-lg">Explore polluted city ranking</p>
+                            <p id="tabDesc" class="text-slate-600 dark:text-slate-300 font-semibold mt-2">
+                                Live ranking of cities to quickly understand regional conditions.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="rounded-3xl border border-slate-200/70 dark:border-slate-700/30 bg-white/60 dark:bg-slate-950/30 overflow-hidden">
+                        <div id="tabPanelRanking" class="p-6">
+                            <div class="flex items-center justify-between">
+                                <p class="text-sm font-extrabold text-slate-900 dark:text-white">Top cities (demo)</p>
+                                <span class="text-xs font-extrabold px-2 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-200 border border-emerald-500/20">LIVE</span>
+                            </div>
+                            <div class="mt-4 overflow-hidden rounded-2xl border border-slate-200/70 dark:border-slate-700/30">
+                                <table class="w-full text-sm">
+                                    <thead class="bg-slate-50/70 dark:bg-slate-900/30 text-slate-600 dark:text-slate-300">
+                                        <tr>
+                                            <th class="text-left px-4 py-3 font-extrabold">City</th>
+                                            <th class="text-right px-4 py-3 font-extrabold">AQI</th>
+                                            <th class="text-right px-4 py-3 font-extrabold">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="text-slate-700 dark:text-slate-200">
+                                        <tr class="border-t border-slate-200/60 dark:border-slate-700/40">
+                                            <td class="px-4 py-3 font-semibold">Delhi</td>
+                                            <td class="px-4 py-3 text-right font-extrabold text-rose-600 dark:text-rose-300">312</td>
+                                            <td class="px-4 py-3 text-right font-semibold">Hazardous</td>
+                                        </tr>
+                                        <tr class="border-t border-slate-200/60 dark:border-slate-700/40">
+                                            <td class="px-4 py-3 font-semibold">Bengaluru</td>
+                                            <td class="px-4 py-3 text-right font-extrabold text-amber-600 dark:text-amber-300">187</td>
+                                            <td class="px-4 py-3 text-right font-semibold">Unhealthy</td>
+                                        </tr>
+                                        <tr class="border-t border-slate-200/60 dark:border-slate-700/40">
+                                            <td class="px-4 py-3 font-semibold">Chennai</td>
+                                            <td class="px-4 py-3 text-right font-extrabold text-emerald-600 dark:text-emerald-300">74</td>
+                                            <td class="px-4 py-3 text-right font-semibold">Good</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="tabPanelFavourites" class="p-6 hidden">
+                            <p class="text-sm font-extrabold text-slate-900 dark:text-white">Favourites (demo)</p>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 font-semibold mt-2">Save locations for one-tap access.</p>
+                            <div class="mt-4 space-y-3">
+                                <div class="flex items-center justify-between rounded-2xl px-4 py-3 border border-slate-200/70 dark:border-slate-700/30 bg-white/70 dark:bg-slate-950/25">
+                                    <div class="flex items-center gap-3">
+                                        <i class="fas fa-star text-amber-500"></i>
+                                        <div>
+                                            <p class="font-extrabold text-slate-900 dark:text-white">Home</p>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Bengaluru</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-sm font-extrabold text-amber-600 dark:text-amber-300">187</span>
+                                </div>
+                                <div class="flex items-center justify-between rounded-2xl px-4 py-3 border border-slate-200/70 dark:border-slate-700/30 bg-white/70 dark:bg-slate-950/25">
+                                    <div class="flex items-center gap-3">
+                                        <i class="fas fa-location-dot text-pink-600 dark:text-pink-300"></i>
+                                        <div>
+                                            <p class="font-extrabold text-slate-900 dark:text-white">Campus</p>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Chennai</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-sm font-extrabold text-emerald-600 dark:text-emerald-300">74</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="tabPanelMap" class="p-6 hidden">
+                            <p class="text-sm font-extrabold text-slate-900 dark:text-white">AQI map (demo)</p>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 font-semibold mt-2">Interactive map is shown in the analysis dashboard after upload.</p>
+                            <div class="mt-4 rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/30">
+                                <div class="h-44 mock-gradient"></div>
+                            </div>
+                            <div class="mt-4 grid grid-cols-2 gap-3 text-xs font-extrabold">
+                                <div class="rounded-2xl px-3 py-3 bg-white/60 dark:bg-slate-950/30 border border-slate-200/70 dark:border-slate-700/30">
+                                    <p class="text-slate-500 dark:text-slate-300">Nearby</p>
+                                    <p class="text-slate-900 dark:text-white mt-1 text-lg">12</p>
+                                </div>
+                                <div class="rounded-2xl px-3 py-3 bg-white/60 dark:bg-slate-950/30 border border-slate-200/70 dark:border-slate-700/30">
+                                    <p class="text-slate-500 dark:text-slate-300">Updated</p>
+                                    <p class="text-slate-900 dark:text-white mt-1 text-lg">Now</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Upload Section (app-like dashboard) -->
+    <section id="upload" class="py-20 sm:py-24">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <p class="text-xs font-extrabold text-slate-500 dark:text-slate-300">DEMO</p>
+                <h2 class="h-display text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white mt-2 mb-3">Upload & analyze</h2>
+                <p class="text-lg text-slate-600 dark:text-slate-300 font-medium max-w-2xl mx-auto">Drop a sky image and get AQI category, confidence, map location, and a trend chart.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
+                <!-- Left: Upload + preview -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Upload Zone -->
+                    <div class="surface rounded-3xl p-6 sm:p-8">
+                        <div class="upload-zone rounded-3xl p-10 text-center bg-white/60 dark:bg-slate-950/30 border border-dashed border-slate-300/70 dark:border-slate-700/40 transition-all"
+                            id="uploadZone" onDragover="handleDragOver(event)" onDragleave="handleDragLeave(event)" onDrop="handleDrop(event)">
+                            <div id="uploadContent">
+                                <div class="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/15 to-pink-500/10 dark:from-blue-400/15 dark:to-pink-400/10 border border-slate-200/70 dark:border-slate-700/30 flex items-center justify-center">
+                                    <i class="fas fa-cloud-arrow-up text-2xl text-blue-600 dark:text-blue-300"></i>
+                                </div>
+                                <h3 class="h-display text-2xl font-extrabold text-slate-900 dark:text-white mt-5">Drop your image</h3>
+                                <p class="text-slate-600 dark:text-slate-300 font-semibold mt-2">or choose a file from your device</p>
+                                <div class="mt-6">
+                                    <label class="inline-block">
+                                        <input type="file" id="fileInput" accept="image/*" onChange="handleFileSelect(event)" style="display: none;">
+                                        <span class="btn btn-primary px-7 py-4 cursor-pointer inline-flex">
+                                            <i class="fas fa-folder-open"></i>
+                                            Browse files
+                                        </span>
+                                    </label>
+                                </div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-4 font-semibold">JPG, PNG, WebP • Max 10MB</p>
+                            </div>
+
+                            <!-- Loading Spinner -->
+                            <div id="loadingSpinner" style="display: none;" class="text-center">
+                                <div class="inline-block">
+                                    <i class="fas fa-circle-notch text-5xl text-pink-500 dark:text-pink-300 spinner"></i>
+                                </div>
+                                <p class="text-slate-700 dark:text-slate-200 mt-4 font-extrabold">Analyzing image...</p>
+                                <p class="text-sm text-slate-600 dark:text-slate-300 font-semibold mt-1">Generating insights</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Preview Image -->
+                    <div id="imagePreview" style="display: none;">
+                        <div class="surface rounded-3xl p-6">
+                            <div class="flex items-center justify-between gap-4">
+                                <div>
+                                    <p class="text-xs font-extrabold text-slate-500 dark:text-slate-300">PREVIEW</p>
+                                    <p class="font-extrabold text-slate-900 dark:text-white mt-1">Uploaded image</p>
+                                </div>
+                                <button onclick="resetUpload()" class="btn btn-ghost px-4 py-3">
+                                    <i class="fas fa-rotate-left text-pink-600 dark:text-pink-300"></i>
+                                    Reset
+                                </button>
+                            </div>
+                            <div class="mt-5 rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/30">
+                                <img id="previewImg" src="" alt="Preview" class="w-full h-auto block">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Result dashboard -->
+                <div class="lg:col-span-3">
+                    <!-- AQI Result Card -->
+                    <div id="resultCard" style="display: none;">
+                        <div class="surface rounded-3xl p-6 sm:p-8">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div>
+                                    <p class="text-xs font-extrabold text-slate-500 dark:text-slate-300">RESULT</p>
+                                    <p class="h-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">Air quality snapshot</p>
+                                </div>
+                                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl border border-slate-200/70 dark:border-slate-700/30 bg-white/60 dark:bg-slate-950/30">
+                                    <i class="fas fa-shield-heart text-rose-600 dark:text-rose-300"></i>
+                                    <span id="confidence" class="text-sm font-extrabold text-slate-700 dark:text-slate-200"></span>
+                                </div>
+                            </div>
+
+                            <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <!-- Left Side - Main AQI -->
+                        <div class="flex flex-col items-center justify-center">
+                            <p class="text-slate-600 dark:text-slate-300 text-sm font-extrabold">AIR QUALITY INDEX</p>
+                            <div class="relative w-40 h-40 flex items-center justify-center">
+    
+    <!-- SVG Ring -->
+    <svg class="absolute top-0 left-0" width="160" height="160">
+        <circle
+            cx="80"
+            cy="80"
+            r="70"
+            stroke="rgba(255,255,255,0.2)"
+            stroke-width="12"
+            fill="none"
+        />
+      <circle
+    id="aqiProgress"
+    cx="80"
+    cy="80"
+    r="70"
+    stroke="#22c55e"
+    stroke-width="12"
+    fill="none"
+    stroke-linecap="round"
+    stroke-dasharray="440"
+    stroke-dashoffset="440"
+    transform="rotate(-90 80 80)"
+    style="filter: drop-shadow(0 0 8px currentColor);"
+/>
+    </svg>
+
+    <!-- AQI Number -->
+    <span id="aqiValue" class="h-display text-5xl font-extrabold text-slate-900 dark:text-white relative z-10">--</span>
+
+</div>
+
+<!-- Live Map Section -->
+<div id="mapSection" class="mt-10" style="display:none;">
+    <div class="flex items-center justify-between mb-3">
+        <p class="text-sm font-extrabold text-slate-900 dark:text-white">
+            <i class="fas fa-location-dot mr-2 text-pink-600 dark:text-pink-300"></i>
+            Live location
+        </p>
+        <div class="flex items-center gap-2">
+            <span id="gpsStatus" class="text-xs font-extrabold px-2 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-200 border border-emerald-500/20">GPS</span>
+            <button id="liveTrackToggle" class="btn btn-ghost px-3 py-2 text-xs" type="button">
+                <i class="fas fa-satellite-dish text-pink-600 dark:text-pink-300"></i>
+                Start live
+            </button>
+        </div>
+    </div>
+    <div class="rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/30">
+        <div id="map" style="height:320px;"></div>
+    </div>
+    <p id="gpsMeta" class="mt-3 text-xs text-slate-500 dark:text-slate-400 font-semibold"></p>
+</div>
+<!-- AQI History Graph -->
+<div id="chartSection" class="mt-12" style="display:none;">
+    <p class="text-sm font-extrabold text-slate-900 dark:text-white mb-3">
+        <i class="fas fa-chart-line mr-2 text-blue-600 dark:text-blue-300"></i>
+        AQI trend
+    </p>
+    <div class="bg-white/70 dark:bg-slate-950/30 p-5 rounded-2xl border border-slate-200/70 dark:border-slate-700/30">
+        <canvas id="aqiChart"></canvas>
+    </div>
+</div>
+                            
+                            <p class="text-slate-500 dark:text-slate-400 text-xs mt-4 font-semibold">Updated for this upload</p>
+                        </div>
+
+                        <!-- Right Side - Details -->
+                        <div>
+                            <!-- Category -->
+                            <div class="mb-6">
+                                <p class="text-slate-600 dark:text-slate-300 text-sm font-extrabold mb-2">AQI Category</p>
+                                <div class="inline-flex items-center gap-3">
+                                    <span id="aqiCategory" class="px-5 py-2 bg-gradient-to-r from-red-500 to-red-600 text-white font-bold rounded-lg shadow-lg shadow-red-500/50">--</span>
+                                    <i class="fas fa-sparkles text-amber-500 text-lg"></i>
+                                </div>
+                            </div>
+
+                            <!-- Progress Bar -->
+                            <div class="mb-6">
+                                <p class="text-slate-600 dark:text-slate-300 text-sm font-extrabold mb-2">AQI Level</p>
+                                <div class="w-full bg-slate-200/70 dark:bg-slate-800 rounded-full h-4 overflow-hidden shadow-inner border border-slate-200/70 dark:border-slate-700/30">
+                                    <div class="progress-fill h-full rounded-full" style="width: 85%"></div>
+                                </div>
+                                <div class="flex justify-between text-xs text-slate-600 dark:text-slate-300 mt-2 font-semibold">
+                                    <span>0 (Good)</span>
+                                    <span>500+ (Hazardous)</span>
+                                </div>
+                            </div>
+
+                            <!-- Health Recommendation -->
+                            <div class="rounded-2xl p-5 border border-slate-200/70 dark:border-slate-700/30 bg-white/60 dark:bg-slate-950/30">
+                                <p class="text-sm font-extrabold text-slate-900 dark:text-white mb-2">Health recommendation</p>
+                                <p class="health-text text-slate-700 dark:text-slate-200 text-sm font-semibold"></p>
+                            </div>
+
+                            <!-- Additional Metrics -->
+                            <div class="grid grid-cols-2 gap-4 mt-6">
+                                <div class="rounded-2xl p-4 border border-slate-200/70 dark:border-slate-700/30 bg-white/60 dark:bg-slate-950/30">
+                                    <p class="text-xs text-slate-500 dark:text-slate-300 font-extrabold">PM2.5</p>
+                                    <p id="pm25" class="h-display text-2xl font-extrabold text-slate-900 dark:text-white mt-1">--</p>
+                                </div>
+                                <div class="rounded-2xl p-4 border border-slate-200/70 dark:border-slate-700/30 bg-white/60 dark:bg-slate-950/30">
+                                    <p class="text-xs text-slate-500 dark:text-slate-300 font-extrabold">PM10</p>
+                                    <p id="pm10" class="h-display text-2xl font-extrabold text-slate-900 dark:text-white mt-1">--</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                        </div>
+                    </div>
+
+                    <!-- Placeholder when result not visible -->
+                    <div id="resultPlaceholder" class="surface rounded-3xl p-8">
+                        <p class="text-xs font-extrabold text-slate-500 dark:text-slate-300">INSIGHTS</p>
+                        <p class="h-display text-2xl font-extrabold text-slate-900 dark:text-white mt-2">Your dashboard will appear here.</p>
+                        <p class="text-slate-600 dark:text-slate-300 font-semibold mt-3">Upload an image to see AQI, category, map, and trend.</p>
+                        <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                            <div class="rounded-2xl p-4 bg-white/60 dark:bg-slate-950/30 border border-slate-200/70 dark:border-slate-700/30">
+                                <p class="text-xs font-extrabold text-slate-500 dark:text-slate-300">AQI</p>
+                                <p class="h-display text-2xl font-extrabold text-slate-900 dark:text-white mt-1">—</p>
+                            </div>
+                            <div class="rounded-2xl p-4 bg-white/60 dark:bg-slate-950/30 border border-slate-200/70 dark:border-slate-700/30">
+                                <p class="text-xs font-extrabold text-slate-500 dark:text-slate-300">PM2.5</p>
+                                <p class="h-display text-2xl font-extrabold text-slate-900 dark:text-white mt-1">—</p>
+                            </div>
+                            <div class="rounded-2xl p-4 bg-white/60 dark:bg-slate-950/30 border border-slate-200/70 dark:border-slate-700/30">
+                                <p class="text-xs font-extrabold text-slate-500 dark:text-slate-300">PM10</p>
+                                <p class="h-display text-2xl font-extrabold text-slate-900 dark:text-white mt-1">—</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="py-20 bg-gradient-to-b from-purple-50 to-white dark:from-slate-900 dark:to-slate-950 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                <!-- Left - Image -->
+                <div class="order-2 md:order-1">
+                    <div class="relative">
+                        <div class="absolute inset-0 bg-gradient-to-br from-cyan-400 via-magenta-500 to-orange-600 rounded-2xl blur-xl opacity-40" style="height: 350px;"></div>
+                        <div class="relative bg-gradient-to-br from-pink-600 to-pink-700 dark:from-slate-800 dark:to-pink-900 rounded-2xl p-8 text-white shadow-2xl shadow-pink-500/50">
+                            <div class="space-y-6">
+                                <div class="flex items-start gap-4">
+                                    <i class="fas fa-check-circle text-2xl text-green-300 mt-1 shadow-lg shadow-green-400/50"></i>
+                                    <div>
+                                        <h4 class="font-black text-lg mb-1">Deep Learning Model</h4>
+                                        <p class="text-blue-100">Convolutional Neural Networks trained on 50,000+ images</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-4">
+                                    <i class="fas fa-check-circle text-2xl text-green-300 mt-1 shadow-lg shadow-green-400/50"></i>
+                                    <div>
+                                        <h4 class="font-black text-lg mb-1">Real-time Processing</h4>
+                                        <p class="text-blue-100">Analyze images in milliseconds with optimized inference</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-4">
+                                    <i class="fas fa-check-circle text-2xl text-green-300 mt-1 shadow-lg shadow-green-400/50"></i>
+                                    <div>
+                                        <h4 class="font-black text-lg mb-1">Multi-pollutant Detection</h4>
+                                        <p class="text-blue-100">Identifies PM2.5, PM10, O3, NO2, and more</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-4">
+                                    <i class="fas fa-check-circle text-2xl text-green-300 mt-1 shadow-lg shadow-green-400/50"></i>
+                                    <div>
+                                        <h4 class="font-black text-lg mb-1">High Accuracy</h4>
+                                        <p class="text-blue-100">95%+ accuracy across all AQI categories</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right - Text -->
+                <div class="order-1 md:order-2">
+                    <h2 class="text-4xl md:text-5xl font-bold bg-gradient-to-r from-pink-600 to-pink-500 bg-clip-text text-transparent dark:from-pink-400 dark:to-pink-300 mb-6">How It Works</h2>
+                    <p class="text-lg text-gray-700 dark:text-pink-300 mb-6 leading-relaxed font-medium">
+                        Our system uses advanced machine learning to analyze images and detect air quality parameters. The image-based approach captures atmospheric conditions that traditional sensors might miss.
+                    </p>
+                    <p class="text-lg text-gray-700 dark:text-pink-300 mb-6 leading-relaxed font-medium">
+                        Using a trained Convolutional Neural Network, we process the image through multiple layers of feature extraction, identifying patterns associated with various air quality levels and pollutants.
+                    </p>
+                    <p class="text-lg text-gray-700 dark:text-pink-300 mb-8 leading-relaxed font-medium">
+                        The result is an AQI reading that corresponds to WHO standards, helping individuals make informed decisions about their health and outdoor activities.
+                    </p>
+                    <div class="flex flex-wrap gap-4">
+                        <div class="px-6 py-3 bg-gradient-to-r from-pink-100 to-pink-50 dark:from-pink-900/50 dark:to-pink-800/30 rounded-lg border-2 border-pink-300 dark:border-pink-600 shadow-lg shadow-pink-400/30">
+                            <p class="font-black text-gray-900 dark:text-pink-300">TensorFlow/Keras</p>
+                        </div>
+                        <div class="px-6 py-3 bg-gradient-to-r from-pink-100 to-pink-50 dark:from-pink-900/50 dark:to-pink-800/30 rounded-lg border-2 border-pink-300 dark:border-pink-600 shadow-lg shadow-pink-400/30">
+                            <p class="font-black text-gray-900 dark:text-pink-300">Python</p>
+                        </div>
+                        <div class="px-6 py-3 bg-gradient-to-r from-pink-100 to-pink-50 dark:from-pink-900/50 dark:to-pink-800/30 rounded-lg border-2 border-pink-300 dark:border-pink-600 shadow-lg shadow-pink-400/30">
+                            <p class="font-black text-gray-900 dark:text-pink-300">OpenCV</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Statistics Section -->
+    <section class="py-16 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-slate-950 dark:to-slate-900 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div class="text-center p-8 bg-white dark:bg-gradient-to-br dark:from-slate-800 dark:to-slate-900 rounded-xl shadow-lg dark:shadow-xl dark:shadow-pink-900/40 border-l-4 border-pink-500 hover:shadow-2xl transition">
+                    <p class="text-5xl font-black bg-gradient-to-r from-pink-600 to-pink-500 bg-clip-text text-transparent dark:from-pink-400 dark:to-pink-300 mb-2">50K+</p>
+                    <p class="text-gray-700 dark:text-pink-300 font-bold">Training Images</p>
+                </div>
+                <div class="text-center p-8 bg-white dark:bg-gradient-to-br dark:from-slate-800 dark:to-slate-900 rounded-xl shadow-lg dark:shadow-xl dark:shadow-pink-900/40 border-l-4 border-pink-500 hover:shadow-2xl transition">
+                    <p class="text-5xl font-black bg-gradient-to-r from-pink-600 to-pink-500 bg-clip-text text-transparent dark:from-pink-400 dark:to-pink-300 mb-2">95%</p>
+                    <p class="text-gray-700 dark:text-pink-300 font-bold">Accuracy Rate</p>
+                </div>
+                <div class="text-center p-8 bg-white dark:bg-gradient-to-br dark:from-slate-800 dark:to-slate-900 rounded-xl shadow-lg dark:shadow-xl dark:shadow-pink-900/40 border-l-4 border-pink-500 hover:shadow-2xl transition">
+                    <p class="text-5xl font-black bg-gradient-to-r from-pink-600 to-pink-500 bg-clip-text text-transparent dark:from-pink-400 dark:to-pink-300 mb-2">&lt;500ms</p>
+                    <p class="text-gray-700 dark:text-pink-300 font-bold">Response Time</p>
+                </div>
+                <div class="text-center p-8 bg-white dark:bg-gradient-to-br dark:from-slate-800 dark:to-slate-900 rounded-xl shadow-lg dark:shadow-xl dark:shadow-pink-900/40 border-l-4 border-pink-500 hover:shadow-2xl transition">
+                    <p class="text-5xl font-black bg-gradient-to-r from-pink-600 to-pink-500 bg-clip-text text-transparent dark:from-pink-400 dark:to-pink-300 mb-2">8</p>
+                    <p class="text-gray-700 dark:text-pink-300 font-bold">Pollutants Detected</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="py-20 bg-gradient-to-b from-white to-blue-50 dark:from-slate-950 dark:to-slate-900 transition-colors duration-300">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl md:text-5xl font-bold bg-gradient-to-r from-pink-600 to-pink-500 bg-clip-text text-transparent dark:from-pink-400 dark:to-pink-300 mb-4">Get In Touch</h2>
+                <p class="text-lg text-gray-600 dark:text-pink-300 font-medium">Have questions? We'd love to hear from you</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+                <!-- Email -->
+                <div class="bg-gradient-to-br from-white to-pink-50 dark:from-slate-800 dark:to-slate-900 rounded-lg p-8 text-center hover:shadow-2xl hover:shadow-pink-500/40 dark:hover:shadow-pink-900/50 transition border-t-4 border-pink-500">
+                    <i class="fas fa-envelope text-4xl text-pink-600 dark:text-pink-400 mb-4 block shadow-lg shadow-pink-400/40"></i>
+                    <h3 class="font-bold text-lg text-gray-900 dark:text-pink-200 mb-2">Email</h3>
+                    <p class="text-gray-700 dark:text-pink-300 font-medium">contact@aqidetection.com</p>
+                </div>
+
+                <!-- Phone -->
+                <div class="bg-gradient-to-br from-white to-pink-50 dark:from-slate-800 dark:to-slate-900 rounded-lg p-8 text-center hover:shadow-2xl hover:shadow-pink-500/40 dark:hover:shadow-pink-900/50 transition border-t-4 border-pink-500">
+                    <i class="fas fa-phone text-4xl text-pink-600 dark:text-pink-400 mb-4 block shadow-lg shadow-pink-400/40"></i>
+                    <h3 class="font-bold text-lg text-gray-900 dark:text-pink-200 mb-2">Phone</h3>
+                    <p class="text-gray-700 dark:text-pink-300 font-medium">+1 (555) 123-4567</p>
+                </div>
+
+                <!-- Location -->
+                <div class="bg-gradient-to-br from-white to-red-50 dark:from-slate-800 dark:to-slate-900 rounded-lg p-8 text-center hover:shadow-2xl hover:shadow-red-500/30 dark:hover:shadow-red-900/50 transition border-t-4 border-red-500">
+                    <i class="fas fa-map-marker-alt text-4xl text-red-600 dark:text-red-400 mb-4 block shadow-lg shadow-red-400/30"></i>
+                    <h3 class="font-bold text-lg text-gray-900 dark:text-red-200 mb-2">Location</h3>
+                    <p class="text-gray-700 dark:text-red-300 font-medium">Tech Campus, Innovation City</p>
+                </div>
+            </div>
+
+            <!-- Contact Form -->
+            <div class="bg-gradient-to-br from-white to-pink-50 dark:from-slate-800 dark:to-slate-900 rounded-xl p-8 shadow-2xl dark:shadow-xl dark:shadow-pink-900/50 border-2 border-pink-200 dark:border-pink-900/50">
+                <form onsubmit="handleContactSubmit(event)">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <input type="text" placeholder="Your Name" class="w-full px-4 py-3 rounded-lg border-2 border-pink-300 dark:border-pink-600 bg-white dark:bg-slate-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500 dark:focus:ring-pink-400 transition font-medium" required>
+                        <input type="email" placeholder="Your Email" class="w-full px-4 py-3 rounded-lg border-2 border-pink-300 dark:border-pink-600 bg-white dark:bg-slate-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500 dark:focus:ring-pink-400 transition font-medium" required>
+                    </div>
+                    <textarea placeholder="Your Message" rows="5" class="w-full px-4 py-3 rounded-lg border-2 border-pink-300 dark:border-pink-600 bg-white dark:bg-slate-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500 dark:focus:ring-pink-400 transition mb-6 font-medium" required></textarea>
+                    <button type="submit" class="w-full px-6 py-4 bg-gradient-to-r from-pink-600 to-pink-500 dark:from-pink-700 dark:to-pink-600 text-white font-bold rounded-lg hover:from-pink-700 hover:to-pink-600 dark:hover:from-pink-600 dark:hover:to-pink-500 transition transform hover:scale-105 shadow-lg shadow-pink-500/50 dark:shadow-pink-600/50 text-lg">
+                        Send Message
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gradient-to-r from-gray-900 via-slate-900 to-black dark:from-black dark:via-slate-950 dark:to-black text-gray-300 py-12 border-t-4 border-pink-600">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+                <!-- Brand -->
+                <div>
+                    <div class="flex items-center gap-2 mb-4">
+                        <div class="w-8 h-8 bg-gradient-to-br from-blue-500 via-pink-500 to-red-600 rounded-lg flex items-center justify-center text-white font-black shadow-lg shadow-pink-500/50">
+                            AQ
+                        </div>
+                        <span class="font-black text-white">AQI Detection</span>
+                    </div>
+                    <p class="text-sm text-gray-400 font-medium">ML-powered air quality analysis system</p>
+                </div>
+
+                <!-- Quick Links -->
+                <div>
+                    <h4 class="font-black text-white mb-4 text-lg">Quick Links</h4>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#hero" class="text-gray-400 hover:text-blue-400 transition font-medium">Home</a></li>
+                        <li><a href="#features" class="text-gray-400 hover:text-blue-400 transition font-medium">Features</a></li>
+                        <li><a href="#about" class="text-gray-400 hover:text-blue-400 transition font-medium">About</a></li>
+                        <li><a href="#contact" class="text-gray-400 hover:text-blue-400 transition font-medium">Contact</a></li>
+                    </ul>
+                </div>
+
+                <!-- Resources -->
+                <div>
+                    <h4 class="font-black text-white mb-4 text-lg">Resources</h4>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition font-medium">Documentation</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition font-medium">GitHub</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition font-medium">API Docs</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition font-medium">Blog</a></li>
+                    </ul>
+                </div>
+
+                <!-- Social -->
+                <div>
+                    <h4 class="font-black text-white mb-4 text-lg">Follow Us</h4>
+                    <div class="flex gap-4">
+                        <a href="#" class="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-lg flex items-center justify-center hover:from-blue-500 hover:to-blue-600 transition shadow-lg shadow-blue-600/30 text-white">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-lg flex items-center justify-center hover:from-blue-400 hover:to-cyan-500 transition shadow-lg shadow-blue-600/30 text-white">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center hover:from-blue-500 hover:to-purple-500 transition shadow-lg shadow-purple-600/30 text-white">
+                            <i class="fab fa-linkedin-in"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-gradient-to-br from-purple-600 to-pink-600 rounded-lg flex items-center justify-center hover:from-purple-500 hover:to-pink-500 transition shadow-lg shadow-purple-600/30 text-white">
+                            <i class="fab fa-github"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-800 pt-8">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <p class="text-sm text-gray-500 font-medium">&copy; 2026 AQI Detection System. All rights reserved.</p>
+                    <div class="flex gap-6 mt-4 md:mt-0 text-sm">
+                        <a href="#" class="text-gray-500 hover:text-blue-400 transition font-medium">Privacy Policy</a>
+                        <a href="#" class="text-gray-500 hover:text-blue-400 transition font-medium">Terms of Service</a>
+                        <a href="#" class="text-gray-500 hover:text-blue-400 transition font-medium">Cookie Policy</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+</body>
+</html>
